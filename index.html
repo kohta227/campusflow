@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>大学ライフマネージャー - 試験・課題・成績一括管理</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Lucide Icons for premium design -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Header -->
+    <header>
+      <div class="brand">
+        <div class="brand-icon">U</div>
+        <div>
+          <h1 class="brand-title">CampusFlow</h1>
+          <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">学業一括管理システム</span>
+        </div>
+      </div>
+      
+      <div class="header-actions">
+        <button id="theme-toggle" class="btn btn-secondary btn-icon" title="テーマ切り替え" aria-label="テーマ切り替え">
+          <i data-lucide="sun" class="theme-icon-light" style="display: none;"></i>
+          <i data-lucide="moon" class="theme-icon-dark"></i>
+        </button>
+        <button id="btn-add-item" class="btn btn-primary" id="add-item-btn">
+          <i data-lucide="plus"></i>
+          <span>新規追加</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Dashboard Summary -->
+    <div class="dashboard-grid">
+      <!-- GPA Card -->
+      <div class="card card-gpa">
+        <h3 class="card-title">
+          <span>成績 (GPA)</span>
+          <i data-lucide="graduation-cap" style="color: var(--color-primary);"></i>
+        </h3>
+        <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+          <div>
+            <div class="card-content">
+              <span id="gpa-value" class="card-value">0.00</span>
+            </div>
+            <span id="gpa-subtext" class="card-subtext">総修得単位: 0</span>
+          </div>
+          <div class="gpa-info-wrapper">
+            <svg class="gpa-circle-bg" width="100" height="100">
+              <circle cx="50" cy="50" r="45" fill="none" stroke="var(--border-color)" stroke-width="8" />
+              <circle id="gpa-progress-bar" class="gpa-circle" cx="50" cy="50" r="45" />
+            </svg>
+            <span id="gpa-percentage" class="gpa-inner-val">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Exams Card -->
+      <div class="card card-exams">
+        <h3 class="card-title">
+          <span>直近の試験</span>
+          <i data-lucide="calendar" style="color: var(--color-danger);"></i>
+        </h3>
+        <div>
+          <div class="card-content">
+            <span id="exam-countdown" class="card-value">--</span>
+            <span id="exam-countdown-unit" class="card-subtext">日後</span>
+          </div>
+          <span id="exam-next-subject" class="card-subtext">予定されている試験はありません</span>
+          <ul id="upcoming-exams-list" class="card-detail-list">
+            <!-- Dynamic elements will be inserted here -->
+          </ul>
+        </div>
+      </div>
+
+      <!-- Assignments Card -->
+      <div class="card card-assignments">
+        <h3 class="card-title">
+          <span>課題ステータス</span>
+          <i data-lucide="check-square" style="color: var(--color-warning);"></i>
+        </h3>
+        <div>
+          <div class="card-content">
+            <span id="assignment-pending-count" class="card-value">0</span>
+            <span class="card-subtext">件未完了</span>
+          </div>
+          <span id="assignment-urgent-subtext" class="card-subtext">期限が近い課題はありません</span>
+          <ul id="upcoming-assignments-list" class="card-detail-list">
+            <!-- Dynamic elements will be inserted here -->
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="main-content">
+      <!-- Tabs Nav -->
+      <div class="tabs-nav">
+        <button class="tab-btn active" data-tab="tab-exams">
+          <i data-lucide="book-open" style="width: 16px; height: 16px; display: inline; vertical-align: middle; margin-right: 4px;"></i>試験一覧
+        </button>
+        <button class="tab-btn" data-tab="tab-assignments">
+          <i data-lucide="file-text" style="width: 16px; height: 16px; display: inline; vertical-align: middle; margin-right: 4px;"></i>課題一覧
+        </button>
+        <button class="tab-btn" data-tab="tab-grades">
+          <i data-lucide="award" style="width: 16px; height: 16px; display: inline; vertical-align: middle; margin-right: 4px;"></i>成績一覧
+        </button>
+      </div>
+
+      <!-- Exams Pane -->
+      <div id="tab-exams" class="tab-pane active">
+        <div class="table-controls">
+          <div class="search-box">
+            <input type="text" id="search-exams" class="search-input" placeholder="科目を検索...">
+          </div>
+          <div class="filter-group">
+            <select id="filter-exams-time" class="filter-select">
+              <option value="all">すべての試験</option>
+              <option value="upcoming">今後の試験</option>
+              <option value="past">過去の試験</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>科目</th>
+                <th>試験日</th>
+                <th>残り日数</th>
+                <th>試験範囲</th>
+                <th>教室 / 方法</th>
+                <th>メモ</th>
+                <th style="text-align: right;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-exams">
+              <!-- Dynamic Rows -->
+            </tbody>
+          </table>
+          <div id="empty-exams" class="empty-state" style="display: none;">
+            <div class="empty-icon">📅</div>
+            <p class="empty-text">試験が登録されていません</p>
+            <button class="btn btn-secondary btn-sm" onclick="app.openModal('exam')">試験を追加</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Assignments Pane -->
+      <div id="tab-assignments" class="tab-pane">
+        <div class="table-controls">
+          <div class="search-box">
+            <input type="text" id="search-assignments" class="search-input" placeholder="科目を検索...">
+          </div>
+          <div class="filter-group">
+            <select id="filter-assignments-status" class="filter-select">
+              <option value="all">すべてのステータス</option>
+              <option value="todo">未着手</option>
+              <option value="doing">進行中</option>
+              <option value="done">完了</option>
+              <option value="pending">未完了（未着手＋進行中）</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>科目</th>
+                <th>期限</th>
+                <th>残り日数</th>
+                <th>ステータス</th>
+                <th>課題内容</th>
+                <th>メモ</th>
+                <th style="text-align: right;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-assignments">
+              <!-- Dynamic Rows -->
+            </tbody>
+          </table>
+          <div id="empty-assignments" class="empty-state" style="display: none;">
+            <div class="empty-icon">📝</div>
+            <p class="empty-text">課題が登録されていません</p>
+            <button class="btn btn-secondary btn-sm" onclick="app.openModal('assignment')">課題を追加</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grades Pane -->
+      <div id="tab-grades" class="tab-pane">
+        <div class="table-controls">
+          <div class="search-box">
+            <input type="text" id="search-grades" class="search-input" placeholder="科目を検索...">
+          </div>
+          <div class="filter-group">
+            <select id="filter-grades-semester" class="filter-select">
+              <option value="all">すべての学期</option>
+              <!-- Dynamic options -->
+            </select>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>科目</th>
+                <th>学期</th>
+                <th>単位数</th>
+                <th>評価</th>
+                <th>得点</th>
+                <th>GPA換算</th>
+                <th style="text-align: right;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-grades">
+              <!-- Dynamic Rows -->
+            </tbody>
+          </table>
+          <div id="empty-grades" class="empty-state" style="display: none;">
+            <div class="empty-icon">🎓</div>
+            <p class="empty-text">成績が登録されていません</p>
+            <button class="btn btn-secondary btn-sm" onclick="app.openModal('grade')">成績を追加</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+      <div>
+        <p>&copy; 2026 CampusFlow. All Rights Reserved.</p>
+      </div>
+      <div class="footer-actions">
+        <button id="btn-export" class="btn-link">データをエクスポート (JSON)</button>
+        <span>|</span>
+        <button id="btn-import" class="btn-link">データをインポート</button>
+        <input type="file" id="file-import" style="display: none;" accept=".json">
+      </div>
+    </footer>
+  </div>
+
+  <!-- Modal Overlay -->
+  <div id="modal-overlay" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-title" class="modal-title">項目の追加</h2>
+        <button id="modal-close-btn" class="modal-close">&times;</button>
+      </div>
+      
+      <form id="item-form">
+        <!-- Mode Switcher (Hidden when editing) -->
+        <div id="form-type-switcher-container" class="form-type-switcher">
+          <input type="radio" id="type-exam" name="item-type" value="exam" class="form-type-radio" checked>
+          <label for="type-exam" class="form-type-label">試験</label>
+          
+          <input type="radio" id="type-assignment" name="item-type" value="assignment" class="form-type-radio">
+          <label for="type-assignment" class="form-type-label">課題</label>
+          
+          <input type="radio" id="type-grade" name="item-type" value="grade" class="form-type-radio">
+          <label for="type-grade" class="form-type-label">成績</label>
+        </div>
+
+        <!-- Hidden ID input for Edit mode -->
+        <input type="hidden" id="item-id" value="">
+
+        <!-- Common Field: Subject -->
+        <div class="form-group">
+          <label for="form-subject" class="form-label">科目名 <span style="color: var(--color-danger);">*</span></label>
+          <input type="text" id="form-subject" class="form-control" required placeholder="例: 微分積分学I">
+        </div>
+
+        <!-- Exam Specific Fields -->
+        <div id="fields-exam" class="form-dynamic-section active">
+          <div class="form-group">
+            <label for="form-exam-date" class="form-label">試験日時 <span style="color: var(--color-danger);">*</span></label>
+            <input type="datetime-local" id="form-exam-date" class="form-control">
+          </div>
+          <div class="form-group">
+            <label for="form-exam-range" class="form-label">試験範囲</label>
+            <textarea id="form-exam-range" class="form-control" placeholder="例: 教科書第1章〜第3章、配布プリントNo.1〜5"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="form-exam-location" class="form-label">教室 / 実施方法</label>
+            <input type="text" id="form-exam-location" class="form-control" placeholder="例: 3号館301教室, オンラインなど">
+          </div>
+        </div>
+
+        <!-- Assignment Specific Fields -->
+        <div id="fields-assignment" class="form-dynamic-section">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="form-assignment-due" class="form-label">締切日時 <span style="color: var(--color-danger);">*</span></label>
+              <input type="datetime-local" id="form-assignment-due" class="form-control">
+            </div>
+            <div class="form-group">
+              <label for="form-assignment-status" class="form-label">ステータス</label>
+              <select id="form-assignment-status" class="form-control">
+                <option value="todo">未着手</option>
+                <option value="doing">進行中</option>
+                <option value="done">完了</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="form-assignment-details" class="form-label">課題内容</label>
+            <textarea id="form-assignment-details" class="form-control" placeholder="例: レポート「〜について」A4用紙3枚程度"></textarea>
+          </div>
+        </div>
+
+        <!-- Grade Specific Fields -->
+        <div id="fields-grade" class="form-dynamic-section">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="form-grade-semester" class="form-label">学期 <span style="color: var(--color-danger);">*</span></label>
+              <input type="text" id="form-grade-semester" class="form-control" placeholder="例: 2026年度前期">
+            </div>
+            <div class="form-group">
+              <label for="form-grade-credits" class="form-label">単位数 <span style="color: var(--color-danger);">*</span></label>
+              <input type="number" id="form-grade-credits" class="form-control" min="0" step="0.5" placeholder="例: 2">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="form-grade-value" class="form-label">評価 <span style="color: var(--color-danger);">*</span></label>
+              <select id="form-grade-value" class="form-control">
+                <option value="S">S (秀)</option>
+                <option value="A">A (優)</option>
+                <option value="B">B (良)</option>
+                <option value="C">C (可)</option>
+                <option value="F">F (不可)</option>
+                <option value="P">P (合格・GPA対象外)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="form-grade-score" class="form-label">得点 (任意)</label>
+              <input type="number" id="form-grade-score" class="form-control" min="0" max="100" placeholder="例: 95">
+            </div>
+          </div>
+        </div>
+
+        <!-- Common Field: Notes -->
+        <div class="form-group">
+          <label for="form-notes" class="form-label">共通メモ</label>
+          <textarea id="form-notes" class="form-control" placeholder="その他連絡事項、メモなど"></textarea>
+        </div>
+
+        <!-- Actions -->
+        <div class="form-actions">
+          <button type="button" id="modal-cancel-btn" class="btn btn-secondary">キャンセル</button>
+          <button type="submit" class="btn btn-primary">保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
